@@ -6,12 +6,15 @@ import org.kde.kirigami as Kirigami
 import "../../services" as Services
 import "../../code/ha_helpers.js" as HAHelpers
 import "sections" as Sections
+import "../frosted/brightness.js" as Bright
 
 PlasmaComponents3.Page {
     id: detailsPage
 
     property var haManager: null
     property string primaryEntityId: ""
+    property int layoutStyle: 0
+    readonly property bool frosted: layoutStyle >= 1 && layoutStyle <= 3
 
     property bool optionsExpanded: false
     property bool infoExpanded: false
@@ -303,6 +306,7 @@ PlasmaComponents3.Page {
     }
 
     header: PlasmaComponents3.ToolBar {
+        id: pageHeader
         Layout.fillWidth: true
         implicitHeight: headerRow.implicitHeight + Kirigami.Units.smallSpacing * 1.5
 
@@ -371,8 +375,11 @@ PlasmaComponents3.Page {
         anchors.fill: parent
         clip: true
         contentWidth: availableWidth
+        // Frosted styles hide the bar (it covers the controls); the wheel still scrolls.
+        PlasmaComponents3.ScrollBar.vertical.policy: detailsPage.frosted ? PlasmaComponents3.ScrollBar.AlwaysOff : PlasmaComponents3.ScrollBar.AsNeeded
 
         ColumnLayout {
+            id: sectionsColumn
             width: parent.width - Kirigami.Units.smallSpacing * 2
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: Kirigami.Units.smallSpacing * 1.4
@@ -505,13 +512,15 @@ PlasmaComponents3.Page {
                 detailsPage: detailsPage
             }
 
+            // Frosted styles keep the page to the controls: no options or info sections.
             Sections.DeviceOptionsSection {
-                visible: detailsPage.configEntitiesList.length > 0
+                visible: !detailsPage.frosted && detailsPage.configEntitiesList.length > 0
                 detailsPage: detailsPage
                 haManager: detailsPage.haManager
             }
 
             Sections.DeviceInfoSection {
+                visible: !detailsPage.frosted
                 detailsPage: detailsPage
                 haManager: detailsPage.haManager
             }
@@ -520,7 +529,57 @@ PlasmaComponents3.Page {
         }
     }
 
+    // Frosted styles: every section is its own rounded Rectangle, so rebinding the
+    // fill, border and radius here restyles them all without touching the section files.
+    function _glassify(r) {
+        r.color = Qt.binding(function () { return Qt.alpha(Kirigami.Theme.textColor, Bright.GLASS_FILL_ALPHA); });
+        r.border.color = Qt.binding(function () { return Qt.alpha(Kirigami.Theme.textColor, Bright.GLASS_BORDER_ALPHA); });
+        r.radius = Kirigami.Units.gridUnit;
+    }
+
+    function _isGlassable(item) {
+        return item && item.color !== undefined && item.border;
+    }
+
+    // Sections whose root is a layout (plug, binary sensor, climate sensor) hold their cards
+    // one level down; restyle child Rectangles that are rounded cards (radius > 0).
+    // Frosted header bar: a glass strip instead of the theme's solid tool bar.
+    Component {
+        id: glassHeaderBackground
+        Item {
+            Rectangle {
+                objectName: "glassHeader"
+                anchors.fill: parent
+                anchors.bottomMargin: Kirigami.Units.smallSpacing * 1.5
+                color: Qt.alpha(Kirigami.Theme.textColor, Bright.GLASS_FILL_ALPHA)
+                border.width: 1
+                border.color: Qt.alpha(Kirigami.Theme.textColor, Bright.GLASS_BORDER_ALPHA)
+                radius: Kirigami.Units.gridUnit
+            }
+        }
+    }
+
+    function _applyGlass() {
+        if (layoutStyle < 1 || layoutStyle > 3) return;
+        pageHeader.background = glassHeaderBackground.createObject(pageHeader);
+        headerRow.anchors.bottomMargin = Kirigami.Units.smallSpacing * 1.5;
+        pageHeader.implicitHeight = Qt.binding(function () { return headerRow.implicitHeight + Kirigami.Units.smallSpacing * 3; });
+        for (var i = 0; i < sectionsColumn.children.length; i++) {
+            var s = sectionsColumn.children[i];
+            if (_isGlassable(s)) {
+                _glassify(s);
+                continue;
+            }
+            if (!s || !s.children) continue;
+            for (var j = 0; j < s.children.length; j++) {
+                var c = s.children[j];
+                if (_isGlassable(c) && c.radius > 0) _glassify(c);
+            }
+        }
+    }
+
     Component.onCompleted: {
+        detailsPage._applyGlass();
         detailsPage.refreshStats();
     }
 }

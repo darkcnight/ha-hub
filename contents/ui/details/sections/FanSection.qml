@@ -3,11 +3,13 @@ import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components 3.0 as PlasmaComponents3
+import "../../frosted" as Frosted
 
 Rectangle {
     id: fanSec
     required property var detailsPage
     required property var haManager
+    readonly property bool frosted: detailsPage.layoutStyle >= 1 && detailsPage.layoutStyle <= 3
 
     readonly property var eObj: detailsPage.primaryEntityObj
     readonly property var attrs: eObj && eObj.attributes ? eObj.attributes : ({})
@@ -44,13 +46,15 @@ Rectangle {
         }
 
         PlasmaComponents3.Label {
-            text: detailsPage.isTurnedOn ? (fanSec.percentage + "% • " + i18n("On")) : i18n("Off")
+            text: !detailsPage.isTurnedOn ? i18n("Off")
+                : (fanSec.frosted && speedChips.count > 0 ? i18n("Speed %1", speedChips.shownSpeed) : fanSec.percentage + "%") + " • " + i18n("On")
             font.bold: true
             font.pointSize: Qt.application.font.pointSize * 1.5
             color: Kirigami.Theme.textColor
         }
 
         Controls.Slider {
+            visible: !(fanSec.frosted && speedChips.count > 0)
             Layout.fillWidth: true
             from: 0
             to: 100
@@ -65,6 +69,14 @@ Rectangle {
                     }
                 }
             }
+        }
+
+        Frosted.FanSpeedChips {
+            id: speedChips
+            visible: fanSec.frosted && count > 0
+            Layout.fillWidth: true
+            haManager: fanSec.haManager
+            entityId: detailsPage.cleanId
         }
 
         RowLayout {

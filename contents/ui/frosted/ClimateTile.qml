@@ -1,0 +1,253 @@
+import QtQuick
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.components 3.0 as PlasmaComponents3
+import "brightness.js" as Bright
+
+// Full-width aircon tile. The top is a wide pill whose amber fill shows the target temperature:
+// drag it left/right or scroll on it to change the temperature (sent once, on release or 600 ms
+// after the last wheel notch), tap it to switch off (or on, in cool), hold or right-click for the
+// detail page. One button per mode underneath.
+GlassPanel {
+    id: ac
+    objectName: "climateTile"
+
+    property var haManager: null
+    property string entityId: ""
+    property string label: ""
+    property var strings: ({})
+    signal detailsRequested(string entityId)
+
+    EntityControl { id: ec; haManager: ac.haManager; entityId: ac.entityId; strings: ac.strings }
+
+    readonly property var attrs: ec.entity && ec.entity.attributes ? ec.entity.attributes : ({})
+    readonly property string mode: ec.available ? ec.entity.state : "off"
+    readonly property bool running: ec.available && mode !== "off"
+    readonly property var modes: Bright.climateModes(attrs)
+    readonly property real step: Bright.climateRange(attrs).step
+    readonly property bool hasTarget: attrs.temperature !== undefined && attrs.temperature !== null
+
+    // Temperature shown while dragging or scrolling, until HA reports it (or 8 s pass). NaN = none.
+    property real pendingTemp: NaN
+    property real _dragStart: 0
+    property int _wheelRemainder: 0
+    readonly property real displayTemp: !isNaN(pendingTemp) ? pendingTemp : (hasTarget ? Number(attrs.temperature) : NaN)
+
+    function call(service, data) {
+        if (ec.available && haManager) haManager.callService("climate", service, entityId, data || {});
+    }
+
+    function toggle() {
+        if (running) call("turn_off");
+        else call("set_hvac_mode", { hvac_mode: modes.indexOf("cool") !== -1 ? "cool" : modes[0] });
+    }
+
+    function fmt(t) {
+        if (isNaN(t)) return "--";
+        return (step < 1 ? Number(t).toFixed(1) : String(Math.round(t))) + "°";
+    }
+
+    function _setPending(t) {
+        pendingTemp = t;
+        expiry.restart();
+    }
+
+    function send() {
+        wheelDebounce.stop();
+        if (isNaN(pendingTemp)) return;
+        if (hasTarget && Number(attrs.temperature) === pendingTemp) { pendingTemp = NaN; return; }
+        call("set_temperature", { temperature: pendingTemp });
+        expiry.restart();
+    }
+
+    function drag(x, final) {
+        if (!running) return;
+        if (!pill._dragActive) {
+            pill._dragActive = true;
+            wheelDebounce.stop();
+            _dragStart = isNaN(pendingTemp) ? Bright.climateStart(attrs) : pendingTemp;
+        }
+        _setPending(Bright.climateDrag(attrs, _dragStart, x - pillArea.pressX, pill.width));
+        if (final) {
+            pill._dragActive = false;
+            send();
+        }
+    }
+
+    function scroll(angleDeltaY) {
+        if (!running) return;
+        var r = Bright.wheelToNotches(_wheelRemainder, angleDeltaY);
+        _wheelRemainder = r.remainder;
+        if (r.notches === 0) return;
+        var base = isNaN(pendingTemp) ? Bright.climateStart(attrs) : pendingTemp;
+        _setPending(Bright.climateSnap(attrs, base + r.notches * step));
+        wheelDebounce.restart();
+    }
+
+    onAttrsChanged: {
+        if (!isNaN(pendingTemp) && !pill._dragActive && !wheelDebounce.running
+                && hasTarget && Number(attrs.temperature) === pendingTemp) pendingTemp = NaN;
+    }
+    onRunningChanged: if (!running) { pendingTemp = NaN; wheelDebounce.stop(); pill._dragActive = false; }
+
+    Timer { id: wheelDebounce; interval: 600; onTriggered: ac.send() }
+    Timer {
+        id: expiry
+        interval: 8000
+        onTriggered: if (!pill._dragActive && !wheelDebounce.running) { ac.pendingTemp = NaN; ac._wheelRemainder = 0; }
+    }
+
+    implicitHeight: col.implicitHeight + Kirigami.Units.smallSpacing * 4
+    opacity: ec.available ? 1 : 0.45
+
+    ColumnLayout {
+        id: col
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: Kirigami.Units.smallSpacing * 2
+        spacing: Kirigami.Units.smallSpacing * 2
+
+        Rectangle {
+            id: pill
+            objectName: "climatePill"
+            property bool _dragActive: false
+
+            Layout.fillWidth: true
+            implicitHeight: Kirigami.Units.gridUnit * 3.4
+            radius: Kirigami.Units.gridUnit * 1.1
+            color: Qt.alpha(Kirigami.Theme.textColor, 0.1)
+            clip: true
+
+            // The fill is a clipped window over a full-size rounded rectangle, so the left corners
+            // stay round while the right edge stays flat.
+            Item {
+                id: fillWindow
+                objectName: "tempFill"
+                readonly property real fraction: ac.running && !isNaN(ac.displayTemp)
+                    ? Math.max(0.06, Bright.climateFraction(ac.attrs, ac.displayTemp)) : 0
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: pill.width * fraction
+                clip: true
+                Behavior on width {
+                    enabled: !pill._dragActive
+                    NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
+                }
+
+                Rectangle {
+                    width: pill.width
+                    height: pill.height
+                    radius: pill.radius
+                    color: Bright.AMBER
+                    opacity: 0.85
+                }
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Kirigami.Units.smallSpacing * 2
+                anchors.rightMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing * 2
+
+                Rectangle {
+                    implicitWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing * 2
+                    implicitHeight: implicitWidth
+                    radius: width / 2
+                    color: ac.running ? Qt.rgba(1, 1, 1, 0.55) : Qt.alpha(Kirigami.Theme.textColor, 0.12)
+                    Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+
+                    Kirigami.Icon {
+                        anchors.centerIn: parent
+                        implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                        implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                        source: "temperature-cold-symbolic"
+                        isMask: true
+                        color: ac.running ? Bright.ON_TEXT : Kirigami.Theme.textColor
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+
+                    PlasmaComponents3.Label {
+                        objectName: "nameLabel"
+                        Layout.fillWidth: true
+                        text: ac.label || ec.name
+                        elide: Text.ElideRight
+                        font.bold: true
+                    }
+
+                    PlasmaComponents3.Label {
+                        objectName: "stateLabel"
+                        Layout.fillWidth: true
+                        text: (ac.running ? Bright.climateModeName(ac.mode) : (ac.strings.off || "Off"))
+                            + (ac.attrs.current_temperature !== undefined && ac.attrs.current_temperature !== null
+                               ? " • room " + ac.attrs.current_temperature + "°" : "")
+                        elide: Text.ElideRight
+                        opacity: 0.7
+                    }
+                }
+
+                PlasmaComponents3.Label {
+                    objectName: "tempLabel"
+                    text: ac.running ? ac.fmt(ac.displayTemp) : (ac.strings.off || "Off")
+                    font.pixelSize: ac.running ? Kirigami.Units.gridUnit * 1.7 : Kirigami.Units.gridUnit * 1.1
+                    font.bold: true
+                    opacity: ac.running ? 1 : 0.6
+                }
+            }
+
+            InputArea {
+                id: pillArea
+                objectName: "climateToggle"
+                anchors.fill: parent
+                enabledInput: ec.available
+                dragEnabled: ac.running
+                wheelEnabled: ac.running
+                cursorShape: ac.running ? Qt.SizeHorCursor : Qt.PointingHandCursor
+                onTapped: ac.toggle()
+                onDetailsRequested: ac.detailsRequested(ac.entityId)
+                onDragMoved: function (x, y, final) { ac.drag(x, final); }
+                onWheelMoved: function (angleDeltaY) { ac.scroll(angleDeltaY); }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+
+            Repeater {
+                model: ac.modes
+
+                delegate: Rectangle {
+                    objectName: "modeChip"
+                    required property string modelData
+                    readonly property bool current: ac.mode === modelData
+
+                    Layout.fillWidth: true
+                    implicitHeight: Kirigami.Units.gridUnit * 1.8
+                    radius: height / 2
+                    color: current ? Bright.AMBER : Qt.alpha(Kirigami.Theme.textColor, 0.12)
+                    Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+
+                    PlasmaComponents3.Label {
+                        anchors.centerIn: parent
+                        text: Bright.climateModeName(modelData)
+                        font.bold: current
+                        color: current ? Bright.ON_TEXT : Kirigami.Theme.textColor
+                    }
+
+                    InputArea {
+                        anchors.fill: parent
+                        enabledInput: ec.available
+                        onTapped: ac.call("set_hvac_mode", { hvac_mode: modelData })
+                        onDetailsRequested: ac.detailsRequested(ac.entityId)
+                    }
+                }
+            }
+        }
+    }
+}

@@ -3,30 +3,25 @@
     "KPlugin": {
         "Authors": [
             {
-                "Name": "Oleksandr Afanasiev",
-                "Email": "unidevhub@gmail.com"
+                "Email": "unidevhub@gmail.com",
+                "Name": "Oleksandr Afanasiev"
             },
             {
-                "Name": "ThePierlux",
-                "Webpage": "https://github.com/ThePierlux"
-            },
-            {
-                "Name": "Claude (Anthropic)",
-                "Email": "noreply@anthropic.com",
-                "Webpage": "https://claude.com/claude-code"
+                "Name": "darkcnight",
+                "Website": "https://github.com/darkcnight"
             }
         ],
         "Category": "System Information",
         "Description": "Native Home Assistant monitoring and control widget for KDE Plasma 6",
-        "Description[it]": "Widget nativo per monitorare e controllare Home Assistant da KDE Plasma 6",
         "EnabledByDefault": true,
-        "Icon": "network-server-symbolic",
+        "Icon": "go-home-symbolic",
         "Id": "org.kde.plasma.hahub",
         "License": "GPL-3.0-or-later",
         "Name": "HA-Hub",
-        "Version": "1.1.0-beta1",
-        "Website": "https://github.com/Uni-Dev-Hub/Ha-hub",
-        "BugReportUrl": "https://github.com/Uni-Dev-Hub/Ha-hub/issues"
+        "Version": "1.1.0-frosted.1",
+        "Website": "https://github.com/darkcnight/ha-hub",
+        "X-Plasma-API-Minimum-Version": "6.0",
+        "X-Plasma-HasConfigurationInterface": true
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "X-Plasma-HasConfigurationInterface": true

@@ -10,10 +10,16 @@ Rectangle {
 
     property int refreshKey: 0
 
+    // Only real cameras, and only with the camera's own short-lived token from
+    // entity_picture: the section exists (hidden) on every detail page, and putting the
+    // account token in the URL got it rejected and written to HA's log for non-cameras.
     readonly property string streamUrl: {
-        if (!haManager || !detailsPage.cleanId) return "";
+        if (!haManager || detailsPage.resolvedDeviceType !== "camera") return "";
+        var e = detailsPage.primaryEntityObj;
+        var pic = e && e.attributes ? e.attributes.entity_picture : "";
+        if (!pic) return "";
         var proto = haManager.useSsl ? "https://" : "http://";
-        return proto + haManager.host + ":" + haManager.port + "/api/camera_proxy/" + detailsPage.cleanId + "?token=" + encodeURIComponent(haManager.accessToken) + "&_t=" + refreshKey;
+        return proto + haManager.host + ":" + haManager.port + pic + (pic.indexOf("?") >= 0 ? "&" : "?") + "_t=" + refreshKey;
     }
 
     Layout.fillWidth: true

@@ -3,11 +3,14 @@ import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components 3.0 as PlasmaComponents3
+import "../../frosted" as Frosted
+import "../../frosted/brightness.js" as Bright
 
 Rectangle {
     id: lightSec
     required property var detailsPage
     required property var haManager
+    readonly property bool frosted: detailsPage.layoutStyle >= 1 && detailsPage.layoutStyle <= 3
 
     readonly property var eObj: detailsPage.primaryEntityObj
     readonly property var attrs: eObj && eObj.attributes ? eObj.attributes : ({})
@@ -88,15 +91,17 @@ Rectangle {
     color: Qt.alpha(Kirigami.Theme.highlightColor, 0.08)
     border.color: Qt.alpha(Kirigami.Theme.highlightColor, 0.28)
     border.width: 1
-    implicitHeight: lightCol.implicitHeight + Kirigami.Units.smallSpacing * 2.2
+    readonly property real pad: frosted ? Kirigami.Units.gridUnit * 0.75 : Kirigami.Units.smallSpacing * 1.4
+    implicitHeight: lightCol.implicitHeight + pad * 2
 
     ColumnLayout {
         id: lightCol
         anchors.fill: parent
-        anchors.margins: Kirigami.Units.smallSpacing * 1.4
-        spacing: Kirigami.Units.smallSpacing * 1.2
+        anchors.margins: lightSec.pad
+        spacing: lightSec.frosted ? Kirigami.Units.gridUnit * 0.75 : Kirigami.Units.smallSpacing * 1.2
 
         RowLayout {
+            visible: !lightSec.frosted
             Layout.fillWidth: true
             PlasmaComponents3.Label {
                 text: i18n("BRIGHTNESS & COLOR")
@@ -128,6 +133,7 @@ Rectangle {
         }
 
         Controls.Slider {
+            visible: !lightSec.frosted
             Layout.fillWidth: true
             from: 1
             to: 255
@@ -138,9 +144,35 @@ Rectangle {
                 }
             }
         }
+        RowLayout {
+            visible: lightSec.frosted
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.largeSpacing
+
+            Frosted.LightPill {
+                Layout.alignment: Qt.AlignTop | (colourPanel.visible ? Qt.AlignLeft : Qt.AlignHCenter)
+                Layout.fillWidth: !colourPanel.visible
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 5
+                Layout.maximumWidth: Kirigami.Units.gridUnit * 5
+                Layout.preferredHeight: Kirigami.Units.gridUnit * 10
+                haManager: lightSec.haManager
+                entityId: detailsPage.cleanId
+                showLabel: false
+                fillColor: Bright.lightColour(lightSec.attrs, detailsPage.isTurnedOn) || Bright.AMBER
+            }
+
+            Frosted.LightColourPanel {
+                id: colourPanel
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignTop
+                haManager: lightSec.haManager
+                entityId: detailsPage.cleanId
+                strings: ({ colour: i18n("Colour"), white: i18n("White"), warm: i18n("Warm"), cool: i18n("Cool"), done: i18n("Done") })
+            }
+        }
 
         Item {
-            visible: lightSec.supportsColor
+            visible: lightSec.supportsColor && !lightSec.frosted
             id: wheelContainer
             Layout.alignment: Qt.AlignHCenter
             implicitWidth: 110
@@ -225,7 +257,7 @@ Rectangle {
         }
 
         Flow {
-            visible: lightSec.supportsColor
+            visible: lightSec.supportsColor && !lightSec.frosted
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignHCenter
             spacing: 6
@@ -255,7 +287,7 @@ Rectangle {
         }
 
         ColumnLayout {
-            visible: lightSec.supportsColorTemp
+            visible: lightSec.supportsColorTemp && !lightSec.frosted
             Layout.fillWidth: true
             spacing: 2
 
@@ -287,8 +319,33 @@ Rectangle {
             }
         }
 
+        RowLayout {
+            objectName: "frostedEffectRow"
+            visible: lightSec.frosted && lightSec.supportsEffects
+            Layout.fillWidth: true
+
+            PlasmaComponents3.Label {
+                text: i18n("Effect")
+                opacity: 0.7
+                Layout.fillWidth: true
+            }
+
+            PlasmaComponents3.ComboBox {
+                flat: true
+                textRole: "text"
+                valueRole: "value"
+                model: Bright.effectOptions(attrs.effect_list, i18n("None"))
+                currentIndex: Math.max(0, indexOfValue(attrs.effect || ""))
+                onActivated: {
+                    // "None" stops a running effect where the light offers stop_effect.
+                    var effect = currentValue || ((attrs.effect_list || []).indexOf("stop_effect") !== -1 ? "stop_effect" : "");
+                    if (haManager && effect) haManager.callService("light", "turn_on", detailsPage.cleanId, { effect: effect });
+                }
+            }
+        }
+
         ColumnLayout {
-            visible: lightSec.supportsEffects
+            visible: lightSec.supportsEffects && !lightSec.frosted
             Layout.fillWidth: true
             spacing: 2
 

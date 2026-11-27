@@ -11,6 +11,13 @@ by Oleksandr Afanasiev. It has been modified by darkcnight since October 2026 an
 same GPL-3.0-or-later licence. Changes are not sent back to the original project, and problems with this
 fork belong in [this repository's issues](https://github.com/darkcnight/ha-hub/issues), not upstream.
 
+<p align="center">
+  <img width="360" alt="Tiles style: light tiles, a fan with speed buttons, the aircon pill and action tiles" src="docs/screenshots/tiles.png" />
+  <img width="360" alt="Control Centre style: tall light pills, the fan and aircon tiles and round action buttons" src="docs/screenshots/control-centre.png" />
+</p>
+<p align="center"><sub>Tiles (left) and Control Centre (right), with made-up devices.
+Regenerate them with <code>tools/screenshots/make.sh</code>.</sub></p>
+
 ---
 
 ## What it does

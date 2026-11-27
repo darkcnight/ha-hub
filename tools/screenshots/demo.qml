@@ -62,7 +62,7 @@ Window {
         id: popup
         anchors.centerIn: parent
         width: Math.round(Kirigami.Units.gridUnit * 22)
-        height: Math.round(Kirigami.Units.gridUnit * (win.style === 1 ? 31 : 32))
+        height: Math.round(Kirigami.Units.gridUnit * (win.style === 1 ? 31 : 28.5))
         radius: Kirigami.Units.gridUnit * 0.6
         color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.62)
         border.width: 1

@@ -131,14 +131,14 @@ test("rowSizes fills rows without stranding a single tile", () => {
     assert.deepEqual(B.rowSizes(0, 3), []);
 });
 
-test("tileModel: lights three across, a full row per fan, then the rest in pairs", () => {
+test("tileModel: lights three across, a full row per fan, then round buttons four to a row", () => {
     const g = B.groupFavourites(["light.l1", "light.l2", "light.l3", "script.a", "input_boolean.t",
         "fan.f", "button.f_light", "script.b"]);
     const m = B.tileModel(g);
     assert.deepEqual(m.map((t) => [t.entityId, t.kind, t.cols, t.lightId]), [
         ["light.l1", "tile", 3, ""], ["light.l2", "tile", 3, ""], ["light.l3", "tile", 3, ""],
         ["fan.f", "fan", 1, "button.f_light"],
-        ["script.a", "tile", 2, ""], ["input_boolean.t", "tile", 2, ""], ["script.b", "tile", 1, ""]]);
+        ["script.a", "round", 4, ""], ["input_boolean.t", "round", 4, ""], ["script.b", "round", 4, ""]]);
 });
 
 test("tileModel honours custom sections and missing groups", () => {
@@ -175,7 +175,7 @@ test("climate favourites get their own group and a full-width tile", () => {
     const g = B.groupFavourites(["light.a", "climate.ac", "script.s"]);
     assert.deepEqual(g.climate, ["climate.ac"]);
     assert.deepEqual(B.tileModel(g).map((t) => [t.entityId, t.kind, t.cols]),
-        [["light.a", "tile", 1], ["climate.ac", "climate", 1], ["script.s", "tile", 1]]);
+        [["light.a", "tile", 1], ["climate.ac", "climate", 1], ["script.s", "round", 4]]);
     assert.equal(B.tapCall("climate.ac"), null);
 });
 

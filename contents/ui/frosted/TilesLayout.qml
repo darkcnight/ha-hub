@@ -3,7 +3,7 @@ import org.kde.kirigami as Kirigami
 import "brightness.js" as Bright
 
 // Home-app style grid: lights three to a row, a full-width tile per fan, then
-// toggles and actions two to a row in favourites order (an odd last one spans).
+// toggles and actions as round icon-only buttons, four to a row, in favourites order.
 Flow {
     id: tiles
     objectName: "tilesLayout"
@@ -27,7 +27,8 @@ Flow {
         delegate: Loader {
             required property var modelData
             width: tiles.widthFor(modelData.cols)
-            sourceComponent: modelData.kind === "fan" ? fanComp : (modelData.kind === "climate" ? climateComp : tileComp)
+            sourceComponent: modelData.kind === "fan" ? fanComp : modelData.kind === "climate" ? climateComp
+                : modelData.kind === "round" ? roundComp : tileComp
 
             Component {
                 id: tileComp
@@ -37,6 +38,18 @@ Flow {
                     compact: modelData.cols >= 3
                     label: tiles.labels[modelData.entityId] || ""
                     strings: tiles.strings
+                    onDetailsRequested: function (id) { tiles.detailsRequested(id); }
+                }
+            }
+
+            Component {
+                id: roundComp
+                RoundButton {
+                    haManager: tiles.haManager
+                    entityId: modelData.entityId
+                    label: tiles.labels[modelData.entityId] || ""
+                    strings: tiles.strings
+                    showCaption: false
                     onDetailsRequested: function (id) { tiles.detailsRequested(id); }
                 }
             }

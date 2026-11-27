@@ -27,18 +27,20 @@ Item {
             labels = Bright.labelsByGroup(groups, function (id) { return ha.getEntity(id).attributes.friendly_name; }).labels;
         }
 
-        function test_tiles_lights_three_across_then_pairs() {
+        function test_tiles_lights_three_across_then_round_buttons() {
             var t = createTemporaryObject(tilesComp, root, { haManager: ha, groups: groups, labels: labels });
             var tiles = Util.findAll(t, "glassTile");
-            compare(tiles.length, 7);
+            compare(tiles.length, 3);
             compare(tiles[0].width, tiles[2].width);
             verify(tiles[0].width * 3 <= t.width);
             compare(tiles[2].mapToItem(t, 0, 0).y, tiles[0].mapToItem(t, 0, 0).y);
             compare(findChild(tiles[1], "nameLabel").text, "Downlights");
-            compare(tiles[3].entityId, "script.alex_bedroom_reset_default");
-            verify(tiles[3].width * 2 <= t.width);
-            verify(tiles[3].width * 3 > t.width);
-            compare(findChild(tiles[4], "nameLabel").text, "Doorbell Notify");
+            var buttons = Util.findAll(t, "roundButton");
+            compare(buttons.length, 4);
+            compare(buttons[0].entityId, "script.alex_bedroom_reset_default");
+            verify(buttons[0].width * 4 <= t.width);
+            compare(buttons[3].mapToItem(t, 0, 0).y, buttons[0].mapToItem(t, 0, 0).y);
+            verify(!findChild(buttons[1], "nameLabel").visible);
         }
 
         function test_tiles_fan_gets_a_full_row_with_its_light() {
@@ -46,7 +48,8 @@ Item {
             var ids = Bright.parseFavourites(Fixtures.BEDROOM_FAVOURITES).concat(["fan.study_fan", "button.study_fan_light"]);
             var g = Bright.groupFavourites(ids);
             var t = createTemporaryObject(tilesComp, root, { haManager: ha, groups: g, labels: labels });
-            compare(Util.findAll(t, "glassTile").length, 7);
+            compare(Util.findAll(t, "glassTile").length, 3);
+            compare(Util.findAll(t, "roundButton").length, 4);
             var fans = Util.findAll(t, "fanTile");
             compare(fans.length, 1);
             compare(fans[0].width, t.width);

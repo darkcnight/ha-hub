@@ -97,6 +97,64 @@ GlassPanel {
         onTriggered: if (!pill._dragActive && !wheelDebounce.running) { ac.pendingTemp = NaN; ac._wheelRemainder = 0; }
     }
 
+    // The pill's contents. Drawn twice: light text over the empty track, and a dark copy
+    // clipped to the amber fill, so text stays readable wherever the fill ends.
+    component PillContent: RowLayout {
+        property bool onFill: false
+        spacing: Kirigami.Units.smallSpacing * 2
+
+        Rectangle {
+            implicitWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing * 2
+            implicitHeight: implicitWidth
+            radius: width / 2
+            color: onFill ? Qt.rgba(1, 1, 1, 0.55) : Qt.alpha(Kirigami.Theme.textColor, 0.12)
+            Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+
+            Kirigami.Icon {
+                anchors.centerIn: parent
+                implicitWidth: Kirigami.Units.iconSizes.smallMedium
+                implicitHeight: Kirigami.Units.iconSizes.smallMedium
+                source: "temperature-cold-symbolic"
+                isMask: true
+                color: onFill ? Bright.ON_TEXT : Kirigami.Theme.textColor
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 0
+
+            PlasmaComponents3.Label {
+                objectName: onFill ? "" : "nameLabel"
+                color: onFill ? Bright.ON_TEXT : Kirigami.Theme.textColor
+                Layout.fillWidth: true
+                text: ac.label || ec.name
+                elide: Text.ElideRight
+                font.bold: true
+            }
+
+            PlasmaComponents3.Label {
+                objectName: onFill ? "" : "stateLabel"
+                color: onFill ? Bright.ON_TEXT : Kirigami.Theme.textColor
+                Layout.fillWidth: true
+                text: (ac.running ? Bright.climateModeName(ac.mode) : (ac.strings.off || "Off"))
+                    + (ac.attrs.current_temperature !== undefined && ac.attrs.current_temperature !== null
+                       ? " • room " + ac.attrs.current_temperature + "°" : "")
+                elide: Text.ElideRight
+                opacity: 0.7
+            }
+        }
+
+        PlasmaComponents3.Label {
+            objectName: onFill ? "" : "tempLabel"
+            color: onFill ? Bright.ON_TEXT : Kirigami.Theme.textColor
+            text: ac.running ? ac.fmt(ac.displayTemp) : (ac.strings.off || "Off")
+            font.pixelSize: ac.running ? Kirigami.Units.gridUnit * 1.7 : Kirigami.Units.gridUnit * 1.1
+            font.bold: true
+            opacity: ac.running ? 1 : 0.6
+        }
+    }
+
     implicitHeight: col.implicitHeight + Kirigami.Units.smallSpacing * 4
     opacity: ec.available ? 1 : 0.45
 
@@ -143,60 +201,27 @@ GlassPanel {
                     color: Bright.AMBER
                     opacity: 0.85
                 }
+
+                PillContent {
+                    onFill: true
+                    width: pill.width - Kirigami.Units.smallSpacing * 2 - Kirigami.Units.largeSpacing
+                    height: pill.height
+                    x: Kirigami.Units.smallSpacing * 2
+                }
             }
 
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: Kirigami.Units.smallSpacing * 2
-                anchors.rightMargin: Kirigami.Units.largeSpacing
-                spacing: Kirigami.Units.smallSpacing * 2
+            // Light copy, clipped to the empty track to the right of the fill.
+            Item {
+                id: trackWindow
+                x: fillWindow.width
+                width: pill.width - x
+                height: pill.height
+                clip: true
 
-                Rectangle {
-                    implicitWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing * 2
-                    implicitHeight: implicitWidth
-                    radius: width / 2
-                    color: ac.running ? Qt.rgba(1, 1, 1, 0.55) : Qt.alpha(Kirigami.Theme.textColor, 0.12)
-                    Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
-
-                    Kirigami.Icon {
-                        anchors.centerIn: parent
-                        implicitWidth: Kirigami.Units.iconSizes.smallMedium
-                        implicitHeight: Kirigami.Units.iconSizes.smallMedium
-                        source: "temperature-cold-symbolic"
-                        isMask: true
-                        color: ac.running ? Bright.ON_TEXT : Kirigami.Theme.textColor
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 0
-
-                    PlasmaComponents3.Label {
-                        objectName: "nameLabel"
-                        Layout.fillWidth: true
-                        text: ac.label || ec.name
-                        elide: Text.ElideRight
-                        font.bold: true
-                    }
-
-                    PlasmaComponents3.Label {
-                        objectName: "stateLabel"
-                        Layout.fillWidth: true
-                        text: (ac.running ? Bright.climateModeName(ac.mode) : (ac.strings.off || "Off"))
-                            + (ac.attrs.current_temperature !== undefined && ac.attrs.current_temperature !== null
-                               ? " • room " + ac.attrs.current_temperature + "°" : "")
-                        elide: Text.ElideRight
-                        opacity: 0.7
-                    }
-                }
-
-                PlasmaComponents3.Label {
-                    objectName: "tempLabel"
-                    text: ac.running ? ac.fmt(ac.displayTemp) : (ac.strings.off || "Off")
-                    font.pixelSize: ac.running ? Kirigami.Units.gridUnit * 1.7 : Kirigami.Units.gridUnit * 1.1
-                    font.bold: true
-                    opacity: ac.running ? 1 : 0.6
+                PillContent {
+                    x: Kirigami.Units.smallSpacing * 2 - trackWindow.x
+                    width: pill.width - Kirigami.Units.smallSpacing * 2 - Kirigami.Units.largeSpacing
+                    height: pill.height
                 }
             }
 

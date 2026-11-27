@@ -39,7 +39,8 @@ Item {
         function test_tiles() {
             var v = make(2);
             compare(v.layoutItem.objectName, "tilesLayout");
-            compare(Util.findAll(v, "glassTile").length, 7);
+            compare(Util.findAll(v, "glassTile").length, 3);
+            compare(Util.findAll(v, "roundButton").length, 4);
         }
 
         function test_archived_ring_style_renders_tiles() {

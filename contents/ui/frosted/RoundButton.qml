@@ -12,10 +12,11 @@ Item {
     property string entityId: ""
     property string label: ""
     property var strings: ({})
+    property bool showCaption: true
     signal detailsRequested(string entityId)
 
     implicitWidth: Kirigami.Units.gridUnit * 4
-    implicitHeight: circle.height + Kirigami.Units.smallSpacing + caption.height
+    implicitHeight: circle.height + (showCaption ? Kirigami.Units.smallSpacing + caption.height : 0)
     opacity: ec.available ? 1 : 0.45
 
     EntityControl { id: ec; haManager: btn.haManager; entityId: btn.entityId; strings: btn.strings }
@@ -49,6 +50,7 @@ Item {
     PlasmaComponents3.Label {
         id: caption
         objectName: "nameLabel"
+        visible: btn.showCaption
         anchors.top: circle.bottom
         anchors.topMargin: Kirigami.Units.smallSpacing
         width: parent.width

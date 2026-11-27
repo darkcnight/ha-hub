@@ -205,6 +205,11 @@ function tileModel(groups, sections) {
             });
             return;
         }
+        if (key === "small") {
+            // Toggles and actions: round icon-only buttons, four to a row.
+            ids.forEach(function (id) { out.push({ entityId: id, kind: "round", cols: 4, lightId: "" }); });
+            return;
+        }
         var i = 0;
         rowSizes(ids.length, key === "lights" ? 3 : 2).forEach(function (size) {
             for (var k = 0; k < size; k++) out.push({ entityId: ids[i++], kind: "tile", cols: size, lightId: "" });

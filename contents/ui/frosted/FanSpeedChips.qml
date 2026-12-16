@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components 3.0 as PlasmaComponents3
 import "brightness.js" as Bright
+import "../theme"
 
 // One round button per fixed fan speed (from percentage_step). Tapping sets that speed;
 // the tapped speed shows at once and falls back to HA's value after 3 s if HA disagrees.
@@ -49,15 +50,21 @@ RowLayout {
             Layout.fillWidth: true
             Layout.maximumWidth: Kirigami.Units.gridUnit * 3
             implicitHeight: Kirigami.Units.gridUnit * 1.8
-            radius: height / 2
-            color: current ? Bright.AMBER : Qt.alpha(Kirigami.Theme.textColor, 0.12)
+            property bool keyDown: false
+            radius: Skin.r(height / 2)
+            color: current ? Skin.selectedFill : Skin.wellFill(Kirigami.Theme.textColor)
+            border.width: Skin.wellBorderWidth
+            border.color: Skin.border(Kirigami.Theme.textColor)
+            KeyShadow { show: ec.available; down: chip.keyDown }
+            SelectedBar { selected: chip.current }
             Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
 
             PlasmaComponents3.Label {
                 anchors.centerIn: parent
                 text: chip.speed
-                font.bold: chip.current
-                color: chip.current ? Bright.ON_TEXT : Kirigami.Theme.textColor
+                font.bold: chip.current && !Skin.retro
+                FontRole {}
+                color: chip.current ? Skin.activeText : Kirigami.Theme.textColor
             }
 
             InputArea {

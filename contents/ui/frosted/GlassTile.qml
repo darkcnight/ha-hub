@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components 3.0 as PlasmaComponents3
 import "brightness.js" as Bright
+import "../theme"
 
 // Home-app style tile for any favourite. Lights get a brightness bar along the
 // bottom edge and respond to the scroll wheel.
@@ -19,12 +20,14 @@ GlassPanel {
     signal detailsRequested(string entityId)
 
     readonly property bool isLight: ec.group === "lights"
-    readonly property color contentColor: active ? Bright.ON_TEXT : Kirigami.Theme.textColor
+    readonly property color contentColor: active ? Skin.activeText : Kirigami.Theme.textColor
 
     implicitHeight: compact ? body.implicitHeight + Kirigami.Units.smallSpacing * 4 : Kirigami.Units.gridUnit * 3.4
-    active: !isLight && ec.isOn
+    // Retro: a lit light turns the whole tile pink, like any other "on" key.
+    active: isLight ? (Skin.retro && ctl.displayOn) : ec.isOn
     opacity: ec.available ? 1 : 0.45
-    clip: true
+    shadowOn: ec.available
+    clip: !Skin.retro
 
     EntityControl { id: ec; haManager: tile.haManager; entityId: tile.entityId; strings: tile.strings }
     BrightnessController { id: ctl; haManager: tile.isLight ? tile.haManager : null; entityId: tile.entityId }
@@ -34,11 +37,11 @@ GlassPanel {
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         anchors.leftMargin: tile.radius / 2
-        anchors.bottomMargin: 2
+        anchors.bottomMargin: 2 + Skin.borderWidth - 1
         height: Math.round(Kirigami.Units.smallSpacing * 0.75)
         width: (parent.width - tile.radius) * ctl.displayPct / 100
         radius: height / 2
-        color: Bright.AMBER
+        color: Skin.fill
         Behavior on width { NumberAnimation { duration: Kirigami.Units.shortDuration } }
     }
 
@@ -55,9 +58,12 @@ GlassPanel {
         Rectangle {
             implicitWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing * 2
             implicitHeight: implicitWidth
-            radius: width / 2
-            color: tile.isLight && ctl.displayOn ? Bright.AMBER
+            radius: Skin.r(width / 2)
+            color: Skin.retro ? Skin.win
+                : tile.isLight && ctl.displayOn ? Bright.AMBER
                 : (tile.active ? Qt.rgba(0, 0, 0, 0.08) : Qt.alpha(Kirigami.Theme.textColor, 0.12))
+            border.width: Skin.wellBorderWidth
+            border.color: Skin.border(Kirigami.Theme.textColor)
 
             Kirigami.Icon {
                 anchors.centerIn: parent
@@ -65,7 +71,7 @@ GlassPanel {
                 implicitHeight: Kirigami.Units.iconSizes.smallMedium
                 source: tile.isLight ? Bright.iconFor(tile.entityId, ec.name, ctl.displayOn) : ec.iconName
                 isMask: true
-                color: tile.isLight && ctl.displayOn ? Bright.ON_TEXT : tile.contentColor
+                color: tile.isLight && ctl.displayOn ? Skin.activeText : tile.contentColor
             }
         }
 
@@ -89,7 +95,7 @@ GlassPanel {
                     ? (ctl.displayOn ? ctl.displayPct + "%" : (tile.strings.off || "Off"))
                     : ec.stateText
                 elide: Text.ElideRight
-                opacity: 0.7
+                opacity: Skin.subOpacity
                 color: tile.contentColor
             }
         }

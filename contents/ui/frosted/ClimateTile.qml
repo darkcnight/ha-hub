@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components 3.0 as PlasmaComponents3
 import "brightness.js" as Bright
+import "../theme"
 
 // Full-width aircon tile. The top is a wide pill whose amber fill shows the target temperature:
 // drag it left/right or scroll on it to change the temperature (sent once, on release or 600 ms
@@ -106,8 +107,10 @@ GlassPanel {
         Rectangle {
             implicitWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing * 2
             implicitHeight: implicitWidth
-            radius: width / 2
-            color: onFill ? Qt.rgba(1, 1, 1, 0.55) : Qt.alpha(Kirigami.Theme.textColor, 0.12)
+            radius: Skin.r(width / 2)
+            color: Skin.retro ? Skin.win : onFill ? Qt.rgba(1, 1, 1, 0.55) : Qt.alpha(Kirigami.Theme.textColor, 0.12)
+            border.width: Skin.wellBorderWidth
+            border.color: Skin.border(Kirigami.Theme.textColor)
             Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
 
             Kirigami.Icon {
@@ -116,7 +119,7 @@ GlassPanel {
                 implicitHeight: Kirigami.Units.iconSizes.smallMedium
                 source: "temperature-cold-symbolic"
                 isMask: true
-                color: onFill ? Bright.ON_TEXT : Kirigami.Theme.textColor
+                color: onFill ? Skin.activeText : Kirigami.Theme.textColor
             }
         }
 
@@ -126,7 +129,7 @@ GlassPanel {
 
             PlasmaComponents3.Label {
                 objectName: onFill ? "" : "nameLabel"
-                color: onFill ? Bright.ON_TEXT : Kirigami.Theme.textColor
+                color: onFill ? Skin.activeText : Kirigami.Theme.textColor
                 Layout.fillWidth: true
                 text: ac.label || ec.name
                 elide: Text.ElideRight
@@ -135,28 +138,41 @@ GlassPanel {
 
             PlasmaComponents3.Label {
                 objectName: onFill ? "" : "stateLabel"
-                color: onFill ? Bright.ON_TEXT : Kirigami.Theme.textColor
+                color: onFill ? Skin.activeText : Kirigami.Theme.textColor
                 Layout.fillWidth: true
                 text: (ac.running ? Bright.climateModeName(ac.mode) : (ac.strings.off || "Off"))
                     + (ac.attrs.current_temperature !== undefined && ac.attrs.current_temperature !== null
                        ? " • room " + ac.attrs.current_temperature + "°" : "")
                 elide: Text.ElideRight
-                opacity: 0.7
+                opacity: Skin.subOpacity
             }
         }
 
         PlasmaComponents3.Label {
             objectName: onFill ? "" : "tempLabel"
-            color: onFill ? Bright.ON_TEXT : Kirigami.Theme.textColor
+            // Retro: an LCD read-out (same in both copies, so the fill edge never splits it).
+            readonly property bool lcd: Skin.retro && ac.running
+            color: lcd ? Skin.lcdText : onFill ? Skin.activeText : Kirigami.Theme.textColor
             text: ac.running ? ac.fmt(ac.displayTemp) : (ac.strings.off || "Off")
-            font.pixelSize: ac.running ? Kirigami.Units.gridUnit * 1.7 : Kirigami.Units.gridUnit * 1.1
-            font.bold: true
+            font.pixelSize: ac.running ? Kirigami.Units.gridUnit * (Skin.retro ? 2 : 1.7) : Kirigami.Units.gridUnit * 1.1
+            font.bold: !lcd
+            FontRole { family: parent.lcd ? Skin.readoutFamily : Skin.uiFamily }
             opacity: ac.running ? 1 : 0.6
+            leftPadding: lcd ? Kirigami.Units.smallSpacing * 2 : 0
+            rightPadding: leftPadding
+            background: Rectangle {
+                visible: parent.lcd
+                color: Skin.lcdBg
+                border.width: Skin.borderWidth
+                border.color: Skin.line
+                radius: 5
+            }
         }
     }
 
     implicitHeight: col.implicitHeight + Kirigami.Units.smallSpacing * 4
     opacity: ec.available ? 1 : 0.45
+    group: true
 
     ColumnLayout {
         id: col
@@ -173,8 +189,8 @@ GlassPanel {
 
             Layout.fillWidth: true
             implicitHeight: Kirigami.Units.gridUnit * 3.4
-            radius: Kirigami.Units.gridUnit * 1.1
-            color: Qt.alpha(Kirigami.Theme.textColor, 0.1)
+            radius: Skin.r(Kirigami.Units.gridUnit * 1.1)
+            color: Skin.trackFill(Kirigami.Theme.textColor)
             clip: true
 
             // The fill is a clipped window over a full-size rounded rectangle, so the left corners
@@ -198,8 +214,8 @@ GlassPanel {
                     width: pill.width
                     height: pill.height
                     radius: pill.radius
-                    color: Bright.AMBER
-                    opacity: 0.85
+                    color: Skin.tempFill
+                    opacity: Skin.tempFillOpacity
                 }
 
                 PillContent {
@@ -238,6 +254,23 @@ GlassPanel {
                 onDragMoved: function (x, y, final) { ac.drag(x, final); }
                 onWheelMoved: function (angleDeltaY) { ac.scroll(angleDeltaY); }
             }
+
+            // Retro: the outline goes on top of the fill, with a line where the fill ends.
+            Rectangle {
+                visible: Skin.retro && fillWindow.fraction > 0 && fillWindow.fraction < 1
+                x: fillWindow.width - width
+                width: Skin.borderWidth
+                height: parent.height
+                color: Skin.line
+            }
+            Rectangle {
+                visible: Skin.retro
+                anchors.fill: parent
+                radius: pill.radius
+                color: "transparent"
+                border.width: Skin.borderWidth
+                border.color: Skin.line
+            }
         }
 
         RowLayout {
@@ -254,15 +287,21 @@ GlassPanel {
 
                     Layout.fillWidth: true
                     implicitHeight: Kirigami.Units.gridUnit * 1.8
-                    radius: height / 2
-                    color: current ? Bright.AMBER : Qt.alpha(Kirigami.Theme.textColor, 0.12)
+                    property bool keyDown: false
+                    radius: Skin.r(height / 2)
+                    color: current ? Skin.selectedFill : Skin.wellFill(Kirigami.Theme.textColor)
+                    border.width: Skin.wellBorderWidth
+                    border.color: Skin.border(Kirigami.Theme.textColor)
+                    KeyShadow { show: ec.available; down: parent.keyDown }
+                    SelectedBar { selected: parent.current }
                     Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
 
                     PlasmaComponents3.Label {
                         anchors.centerIn: parent
                         text: Bright.climateModeName(modelData)
-                        font.bold: current
-                        color: current ? Bright.ON_TEXT : Kirigami.Theme.textColor
+                        font.bold: current && !Skin.retro
+                        FontRole {}
+                        color: current ? Skin.activeText : Kirigami.Theme.textColor
                     }
 
                     InputArea {

@@ -14,8 +14,14 @@ ColumnLayout {
     property var labels: ({})
     property var strings: ({})
     signal detailsRequested(string entityId)
+    property bool showDoorbell: false
+    property bool doorbellActive: false
+    property string doorbellLabel: ""
+    signal doorbellRequested()
 
     readonly property int perRow: 4
+    // The door camera button joins the round buttons; that row then holds five.
+    readonly property int buttonsPerRow: showDoorbell ? 5 : 4
     readonly property var buttonIds: groups.small || []
 
     spacing: Kirigami.Units.largeSpacing
@@ -74,9 +80,9 @@ ColumnLayout {
     }
 
     GridLayout {
-        visible: cc.buttonIds.length > 0
+        visible: cc.buttonIds.length > 0 || cc.showDoorbell
         Layout.fillWidth: true
-        columns: cc.perRow
+        columns: cc.buttonsPerRow
         columnSpacing: 0
         rowSpacing: Kirigami.Units.largeSpacing
 
@@ -93,6 +99,17 @@ ColumnLayout {
                 strings: cc.strings
                 onDetailsRequested: function (id) { cc.detailsRequested(id); }
             }
+        }
+
+        ActionButton {
+            objectName: "doorbellButton"
+            visible: cc.showDoorbell
+            Layout.fillWidth: true
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 4
+            iconName: "camera-web-symbolic"
+            label: cc.doorbellLabel
+            active: cc.doorbellActive
+            onClicked: cc.doorbellRequested()
         }
     }
 

@@ -2,6 +2,7 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components 3.0 as PlasmaComponents3
 import "brightness.js" as Bright
+import "../theme"
 
 // Control Centre round button with a caption underneath. White when on.
 Item {
@@ -27,8 +28,9 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         width: Kirigami.Units.gridUnit * 2.8
         height: width
-        radius: width / 2
+        radius: Skin.r(width / 2)
         active: ec.isOn
+        shadowOn: ec.available
 
         Kirigami.Icon {
             anchors.centerIn: parent
@@ -36,7 +38,7 @@ Item {
             implicitHeight: Kirigami.Units.iconSizes.smallMedium
             source: ec.iconName
             isMask: true
-            color: ec.isOn ? Bright.ON_TEXT : Kirigami.Theme.textColor
+            color: ec.isOn ? Skin.activeText : Kirigami.Theme.textColor
         }
 
         InputArea {

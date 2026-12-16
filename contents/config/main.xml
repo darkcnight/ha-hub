@@ -44,5 +44,60 @@
     <entry name="greetPerson" type="String">
       <default></default>
     </entry>
+    <!-- Doorbell camera: everything off or empty until set in the Doorbell settings page. -->
+    <entry name="doorbellShowButton" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="doorbellCameraEntity" type="String">
+      <default></default>
+    </entry>
+    <entry name="doorbellPersonEntity" type="String">
+      <default></default>
+    </entry>
+    <entry name="doorbellVisitorEntity" type="String">
+      <default></default>
+    </entry>
+    <entry name="doorbellPrivacyEntity" type="String">
+      <default></default>
+    </entry>
+    <entry name="doorbellImageEntity" type="String">
+      <default></default>
+    </entry>
+    <entry name="doorbellStreamMode" type="Int">
+      <default>1</default>
+    </entry>
+    <entry name="doorbellStreamUrl" type="String">
+      <default></default>
+    </entry>
+    <entry name="doorbellHaMethod" type="Int">
+      <default>0</default>
+    </entry>
+    <entry name="doorbellPopupEnabled" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="doorbellCorner" type="Int">
+      <default>1</default>
+    </entry>
+    <entry name="doorbellScreen" type="Int">
+      <default>0</default>
+    </entry>
+    <entry name="doorbellScreenName" type="String">
+      <default></default>
+    </entry>
+    <entry name="doorbellPopupWidth" type="Int">
+      <default>420</default>
+    </entry>
+    <entry name="doorbellCloseDelay" type="Int">
+      <default>10</default>
+    </entry>
+    <entry name="doorbellSound" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="floatingWindow" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="appearance" type="Int">
+      <default>0</default>
+    </entry>
   </group>
 </kcfg>

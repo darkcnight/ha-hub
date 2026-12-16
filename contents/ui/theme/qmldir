@@ -1,0 +1,5 @@
+singleton Skin 1.0 Skin.qml
+KeyShadow 1.0 KeyShadow.qml
+SelectedBar 1.0 SelectedBar.qml
+Backdrop 1.0 Backdrop.qml
+FontRole 1.0 FontRole.qml

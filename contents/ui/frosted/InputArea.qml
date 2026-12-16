@@ -1,5 +1,6 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
+import "../theme"
 
 // Pointer handling shared by the frosted controls. Left click taps; right click or
 // a 500 ms hold asks for the detail page; wheel and drag are opt-in. A disabled
@@ -39,6 +40,9 @@ MouseArea {
         opacity: area.containsMouse ? (area.pressed ? 0.12 : 0.07) : 0
         Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
     }
+
+    // Retro keys sink while held: tell the parent, if it is a key.
+    onPressedChanged: if (parent && parent.keyDown !== undefined) parent.keyDown = pressed && !!(pressedButtons & Qt.LeftButton)
 
     onPressed: function (mouse) {
         pressX = mouse.x;

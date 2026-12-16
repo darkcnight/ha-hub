@@ -20,4 +20,9 @@ ConfigModel {
         icon: "starred-symbolic"
         source: "settings/ConfigFavorites.qml"
     }
+    ConfigCategory {
+        name: i18n("Doorbell")
+        icon: "camera-web-symbolic"
+        source: "settings/ConfigDoorbell.qml"
+    }
 }

@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components 3.0 as PlasmaComponents3
 import "brightness.js" as Bright
+import "../theme"
 
 // Colour and white choices beside the brightness pill on a light's detail page.
 // Colour: seven swatches plus (+) for a wheel. White: steps across the bulb's own
@@ -104,7 +105,7 @@ ColumnLayout {
             anchors.centerIn: parent
             width: sw.size + 7
             height: width
-            radius: width / 2
+            radius: Skin.retro ? dot.radius + 3 : width / 2
             color: "transparent"
             border.width: 2
             border.color: Kirigami.Theme.textColor
@@ -116,10 +117,10 @@ ColumnLayout {
             anchors.centerIn: parent
             width: sw.size
             height: sw.size
-            radius: width / 2
-            color: sw.text ? Qt.alpha(Kirigami.Theme.textColor, 0.08) : sw.fill
-            border.width: sw.text ? 1 : 0
-            border.color: Qt.alpha(Kirigami.Theme.textColor, 0.35)
+            radius: Skin.r(width / 2)
+            color: sw.text ? Skin.faintFill(Kirigami.Theme.textColor) : sw.fill
+            border.width: Skin.retro ? Skin.borderWidth : (sw.text ? 1 : 0)
+            border.color: Skin.retro ? Skin.line : Qt.alpha(Kirigami.Theme.textColor, 0.35)
 
             PlasmaComponents3.Label {
                 anchors.centerIn: parent
@@ -140,12 +141,14 @@ ColumnLayout {
         visible: panel.hasColour && panel.hasWhite
         Layout.fillWidth: true
         implicitHeight: Kirigami.Units.gridUnit * 1.6
-        radius: height / 2
-        color: Qt.alpha(Kirigami.Theme.textColor, 0.08)
+        radius: Skin.r(height / 2)
+        color: Skin.faintFill(Kirigami.Theme.textColor)
+        border.width: Skin.wellBorderWidth
+        border.color: Skin.border(Kirigami.Theme.textColor)
 
         RowLayout {
             anchors.fill: parent
-            anchors.margins: 2
+            anchors.margins: 2 + Skin.wellBorderWidth
             spacing: 0
 
             Repeater {
@@ -158,14 +161,15 @@ ColumnLayout {
                     readonly property bool current: panel.shownTab === index
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: height / 2
-                    color: current ? Qt.rgba(1, 1, 1, 0.9) : "transparent"
+                    radius: Skin.r(height / 2)
+                    color: current ? Skin.activeFill : "transparent"
                     property bool active: current
 
                     PlasmaComponents3.Label {
                         anchors.centerIn: parent
                         text: parent.modelData
-                        color: parent.current ? Bright.ON_TEXT : Kirigami.Theme.textColor
+                        color: parent.current ? Skin.activeText : Kirigami.Theme.textColor
+                        FontRole {}
                     }
 
                     InputArea {
@@ -228,8 +232,12 @@ ColumnLayout {
             Layout.alignment: Qt.AlignHCenter
             implicitWidth: doneLabel.implicitWidth + Kirigami.Units.gridUnit * 1.5
             implicitHeight: Kirigami.Units.gridUnit * 1.5
-            radius: height / 2
-            color: Qt.alpha(Kirigami.Theme.textColor, 0.1)
+            property bool keyDown: false
+            radius: Skin.r(height / 2)
+            color: Skin.trackFill(Kirigami.Theme.textColor)
+            border.width: Skin.wellBorderWidth
+            border.color: Skin.border(Kirigami.Theme.textColor)
+            KeyShadow { down: parent.keyDown }
 
             PlasmaComponents3.Label { id: doneLabel; anchors.centerIn: parent; text: panel.strings.done || "Done" }
             InputArea { anchors.fill: parent; onTapped: panel.wheelOpen = false }
@@ -267,7 +275,9 @@ ColumnLayout {
             objectName: "kelvinBar"
             Layout.fillWidth: true
             implicitHeight: Kirigami.Units.gridUnit * 1.3
-            radius: height / 2
+            radius: Skin.r(height / 2)
+            border.width: Skin.wellBorderWidth
+            border.color: Skin.border(Kirigami.Theme.textColor)
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0; color: Bright.rgbHex(Bright.kelvinToRgb(panel.minK)) }
@@ -281,9 +291,9 @@ ColumnLayout {
                 y: -3
                 radius: 3
                 x: (panel.shownKelvin - panel.minK) / Math.max(1, panel.maxK - panel.minK) * (kelvinBar.width - width)
-                color: "white"
-                border.width: 1
-                border.color: Qt.rgba(0, 0, 0, 0.35)
+                color: Skin.retro ? Skin.win : "white"
+                border.width: Skin.borderWidth
+                border.color: Skin.retro ? Skin.line : Qt.rgba(0, 0, 0, 0.35)
             }
 
             InputArea {

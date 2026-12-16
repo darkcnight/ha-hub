@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components 3.0 as PlasmaComponents3
 import "brightness.js" as Bright
+import "../theme"
 
 // Pill-shaped chip: Ring header toggles and the action buttons under the ring.
 GlassPanel {
@@ -15,11 +16,12 @@ GlassPanel {
     property var strings: ({})
     signal detailsRequested(string entityId)
 
-    readonly property color contentColor: active ? Bright.ON_TEXT : Kirigami.Theme.textColor
+    readonly property color contentColor: active ? Skin.activeText : Kirigami.Theme.textColor
 
     active: ec.isOn
     opacity: ec.available ? 1 : 0.45
-    radius: height / 2
+    radius: Skin.r(height / 2)
+    shadowOn: ec.available
     implicitHeight: Kirigami.Units.gridUnit * 1.9
     implicitWidth: row.implicitWidth + Kirigami.Units.largeSpacing * 2
 

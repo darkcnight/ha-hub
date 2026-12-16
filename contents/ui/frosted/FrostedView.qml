@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components 3.0 as PlasmaComponents3
 import "brightness.js" as Bright
+import "../theme"
 
 // Main popup view for the frosted styles: 1 Control Centre, 2 Tiles.
 // Style 3 (Ring) is archived in archive/ring/; a saved 3 renders Tiles.
@@ -15,6 +16,10 @@ Item {
     property int layoutStyle: 1
     signal configureRequested()
     signal openDetailsRequested(string entId)
+    // Door camera button, at the end of the round-button row.
+    property bool showDoorbell: false
+    property bool doorbellActive: false
+    signal doorbellRequested()
 
     // i18n only exists inside plasmashell; tests run without it.
     function tr(text) {
@@ -23,7 +28,8 @@ Item {
 
     readonly property var strings: ({
         on: tr("On"), off: tr("Off"), unavailable: tr("Unavailable"),
-        run: tr("Run"), running: tr("Running"), speed: tr("Speed")
+        run: tr("Run"), running: tr("Running"), speed: tr("Speed"),
+        doorCamera: tr("Door camera")
     })
     readonly property var ids: Bright.parseFavourites(favoriteEntities)
     readonly property var groups: Bright.groupFavourites(ids)
@@ -39,10 +45,12 @@ Item {
         return layoutStyle === 1 ? 1 : 2;
     }
     property alias layoutItem: loader.item
+    // Height that shows every tile without scrolling.
+    readonly property real naturalHeight: (loader.item ? loader.item.implicitHeight + Skin.shadowRoom : 0) + Kirigami.Units.smallSpacing * 2
 
     ColumnLayout {
         objectName: "emptyState"
-        visible: view.ids.length === 0
+        visible: view.ids.length === 0 && !view.showDoorbell
         anchors.centerIn: parent
         width: parent.width * 0.85
         spacing: Kirigami.Units.mediumSpacing
@@ -82,17 +90,17 @@ Item {
 
     Flickable {
         id: flick
-        visible: view.ids.length > 0
+        visible: view.ids.length > 0 || view.showDoorbell
         anchors.fill: parent
         anchors.margins: Kirigami.Units.smallSpacing
         clip: true
         contentWidth: width
-        contentHeight: loader.item ? loader.item.implicitHeight : 0
+        contentHeight: loader.item ? loader.item.implicitHeight + Skin.shadowRoom : 0
         boundsBehavior: Flickable.StopAtBounds
 
         Loader {
             id: loader
-            width: flick.width
+            width: flick.width - Skin.shadowRoom
             sourceComponent: view.effectiveStyle === 1 ? ccComp : tilesComp
         }
     }
@@ -104,6 +112,10 @@ Item {
             groups: view.groups
             labels: view.naming.labels
             strings: view.strings
+            showDoorbell: view.showDoorbell
+            doorbellActive: view.doorbellActive
+            doorbellLabel: view.strings.doorCamera
+            onDoorbellRequested: view.doorbellRequested()
             onDetailsRequested: function (id) { view.openDetailsRequested(id); }
         }
     }
@@ -115,6 +127,10 @@ Item {
             groups: view.groups
             labels: view.naming.labels
             strings: view.strings
+            showDoorbell: view.showDoorbell
+            doorbellActive: view.doorbellActive
+            doorbellLabel: view.strings.doorCamera
+            onDoorbellRequested: view.doorbellRequested()
             onDetailsRequested: function (id) { view.openDetailsRequested(id); }
         }
     }

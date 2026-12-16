@@ -191,7 +191,10 @@ function rowSizes(n, max) {
 
 // Flat tile list for the Tiles layout. cols is how many tiles share that tile's row.
 // Lights go three to a row, fans get a full row each, everything else two to a row.
-function tileModel(groups, sections) {
+// extras: widget buttons that are not entities (the door camera), added to the end of
+// the round-button row as { kind, id }. The row then holds five instead of four.
+function tileModel(groups, sections, extras) {
+    var more = extras || [];
     var out = [];
     (sections || TILE_SECTIONS).forEach(function (key) {
         var ids = groups[key] || [];
@@ -207,7 +210,9 @@ function tileModel(groups, sections) {
         }
         if (key === "small") {
             // Toggles and actions: round icon-only buttons, four to a row.
-            ids.forEach(function (id) { out.push({ entityId: id, kind: "round", cols: 4, lightId: "" }); });
+            var perRow = more.length > 0 ? 5 : 4;
+            ids.forEach(function (id) { out.push({ entityId: id, kind: "round", cols: perRow, lightId: "" }); });
+            more.forEach(function (x) { out.push({ entityId: x.id || "", kind: x.kind, cols: perRow, lightId: "" }); });
             return;
         }
         var i = 0;

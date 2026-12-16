@@ -24,6 +24,8 @@ Kirigami.ScrollablePage {
     property bool cfg_autoConnect: true
     property string cfg_serverName: "Home Assistant"
     property string cfg_favoriteEntities: "[]"
+    property bool cfg_floatingWindow: true
+    readonly property bool cfg_floatingWindowDefault: true
 
     Kirigami.FormLayout {
         id: formLayout
@@ -71,6 +73,13 @@ Kirigami.ScrollablePage {
             text: i18n("Connect on startup")
             checked: generalSettings.cfg_autoConnect
             onToggled: generalSettings.cfg_autoConnect = checked
+        }
+
+        Controls.CheckBox {
+            Kirigami.FormData.label: i18n("Window:")
+            text: i18n("Frameless popup (no Plasma frame around it)")
+            checked: generalSettings.cfg_floatingWindow
+            onToggled: generalSettings.cfg_floatingWindow = checked
         }
     }
 }

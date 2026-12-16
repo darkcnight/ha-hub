@@ -7,6 +7,7 @@ import "../../services" as Services
 import "../../code/ha_helpers.js" as HAHelpers
 import "sections" as Sections
 import "../frosted/brightness.js" as Bright
+import "../theme"
 
 PlasmaComponents3.Page {
     id: detailsPage
@@ -532,9 +533,10 @@ PlasmaComponents3.Page {
     // Frosted styles: every section is its own rounded Rectangle, so rebinding the
     // fill, border and radius here restyles them all without touching the section files.
     function _glassify(r) {
-        r.color = Qt.binding(function () { return Qt.alpha(Kirigami.Theme.textColor, Bright.GLASS_FILL_ALPHA); });
-        r.border.color = Qt.binding(function () { return Qt.alpha(Kirigami.Theme.textColor, Bright.GLASS_BORDER_ALPHA); });
-        r.radius = Kirigami.Units.gridUnit;
+        r.color = Qt.binding(function () { return Skin.sectionFill(Kirigami.Theme.textColor); });
+        r.border.color = Qt.binding(function () { return Skin.border(Kirigami.Theme.textColor); });
+        r.radius = Skin.r(Kirigami.Units.gridUnit);
+        if (Skin.retro) r.border.width = Skin.borderWidth;
     }
 
     function _isGlassable(item) {
@@ -551,17 +553,44 @@ PlasmaComponents3.Page {
                 objectName: "glassHeader"
                 anchors.fill: parent
                 anchors.bottomMargin: Kirigami.Units.smallSpacing * 1.5
-                color: Qt.alpha(Kirigami.Theme.textColor, Bright.GLASS_FILL_ALPHA)
-                border.width: 1
-                border.color: Qt.alpha(Kirigami.Theme.textColor, Bright.GLASS_BORDER_ALPHA)
-                radius: Kirigami.Units.gridUnit
+                color: Skin.sectionFill(Kirigami.Theme.textColor)
+                border.width: Skin.borderWidth
+                border.color: Skin.border(Kirigami.Theme.textColor)
+                radius: Skin.r(Kirigami.Units.gridUnit)
+                // Retro: the bar is a window title bar.
+                gradient: Skin.retro ? titleGradient : null
+                Gradient {
+                    id: titleGradient
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: Skin.bar1 }
+                    GradientStop { position: 1; color: Skin.bar2 }
+                }
             }
         }
+    }
+
+    // Retro: the page's text is dark for the light window, but Plasma's own framed controls
+    // (combo boxes) keep their dark face, so they go back to their own colours.
+    function _ownColours(item, depth) {
+        if (!item || depth > 12) return;
+        if (item.popup !== undefined && item.currentIndex !== undefined && item.flat === false) {
+            item.Kirigami.Theme.inherit = false;
+            return;
+        }
+        var kids = item.children || [];
+        for (var i = 0; i < kids.length; i++) _ownColours(kids[i], depth + 1);
     }
 
     function _applyGlass() {
         if (layoutStyle < 1 || layoutStyle > 3) return;
         pageHeader.background = glassHeaderBackground.createObject(pageHeader);
+        if (Skin.retro) {
+            // White text on the title bar gradient.
+            pageHeader.Kirigami.Theme.inherit = false;
+            pageHeader.Kirigami.Theme.textColor = Skin.barText;
+            pageHeader.Kirigami.Theme.disabledTextColor = Qt.alpha(Skin.barText, 0.85);
+            _ownColours(sectionsColumn, 0);
+        }
         headerRow.anchors.bottomMargin = Kirigami.Units.smallSpacing * 1.5;
         pageHeader.implicitHeight = Qt.binding(function () { return headerRow.implicitHeight + Kirigami.Units.smallSpacing * 3; });
         for (var i = 0; i < sectionsColumn.children.length; i++) {

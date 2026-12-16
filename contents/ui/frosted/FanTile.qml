@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components 3.0 as PlasmaComponents3
 import "brightness.js" as Bright
+import "../theme"
 
 // Full-width fan tile: tap the top row to toggle the fan, a speed button to set that
 // speed, and the bulb (when the fan has a <fan>_light favourite) to work its light.
@@ -24,6 +25,7 @@ GlassPanel {
 
     implicitHeight: col.implicitHeight + Kirigami.Units.smallSpacing * 4
     opacity: ec.available ? 1 : 0.45
+    group: true
 
     ColumnLayout {
         id: col
@@ -50,9 +52,12 @@ GlassPanel {
                     Rectangle {
                         implicitWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing * 2
                         implicitHeight: implicitWidth
-                        radius: width / 2
-                        color: ec.isOn ? (fanToggle.containsMouse ? Qt.lighter(Bright.AMBER, 1.08) : Bright.AMBER)
-                            : Qt.alpha(Kirigami.Theme.textColor, fanToggle.containsMouse ? 0.2 : 0.12)
+                        radius: Skin.r(width / 2)
+                        color: ec.isOn ? (fanToggle.containsMouse ? Qt.lighter(Skin.selectedFill, 1.08) : Skin.selectedFill)
+                            : (fanToggle.containsMouse ? Skin.wellFillHover(Kirigami.Theme.textColor) : Skin.wellFill(Kirigami.Theme.textColor))
+                        border.width: Skin.wellBorderWidth
+                        border.color: Skin.border(Kirigami.Theme.textColor)
+                        KeyShadow { show: ec.available; down: fanToggle.pressed }
                         Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
 
                         Kirigami.Icon {
@@ -61,7 +66,7 @@ GlassPanel {
                             implicitHeight: Kirigami.Units.iconSizes.smallMedium
                             source: Qt.resolvedUrl("../../icons/ceiling-fan.svg")
                             isMask: true
-                            color: ec.isOn ? Bright.ON_TEXT : Kirigami.Theme.textColor
+                            color: ec.isOn ? Skin.activeText : Kirigami.Theme.textColor
                         }
                     }
 
@@ -84,7 +89,7 @@ GlassPanel {
                                 ? (fan.strings.speed || "Speed") + " " + speeds.shownSpeed
                                 : ec.stateText
                             elide: Text.ElideRight
-                            opacity: 0.7
+                            opacity: Skin.subOpacity
                         }
                     }
                 }
@@ -105,9 +110,13 @@ GlassPanel {
                 visible: fan.lightId.length > 0
                 implicitWidth: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing * 2
                 implicitHeight: implicitWidth
-                radius: width / 2
-                color: fan.lightOn ? Qt.rgba(1, 1, 1, 0.9) : Qt.alpha(Kirigami.Theme.textColor, 0.12)
+                property bool keyDown: false
+                radius: Skin.r(width / 2)
+                color: fan.lightOn ? Skin.activeFill : Skin.wellFill(Kirigami.Theme.textColor)
+                border.width: Skin.wellBorderWidth
+                border.color: Skin.border(Kirigami.Theme.textColor)
                 opacity: lc.available ? 1 : 0.45
+                KeyShadow { show: lc.available && ec.available; down: parent.keyDown }
 
                 Kirigami.Icon {
                     anchors.centerIn: parent
@@ -115,7 +124,7 @@ GlassPanel {
                     implicitHeight: Kirigami.Units.iconSizes.smallMedium
                     source: Qt.resolvedUrl("../../icons/fan-light.svg")
                     isMask: true
-                    color: fan.lightOn ? Bright.ON_TEXT : Kirigami.Theme.textColor
+                    color: fan.lightOn ? Skin.activeText : Kirigami.Theme.textColor
                 }
 
                 InputArea {

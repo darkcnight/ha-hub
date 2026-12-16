@@ -16,6 +16,8 @@ Kirigami.ScrollablePage {
     property bool cfg_showDashboard: false
     readonly property int cfg_layoutStyleDefault: 0
     property int cfg_layoutStyle: 0
+    readonly property int cfg_appearanceDefault: 0
+    property int cfg_appearance: 0
     readonly property string cfg_greetPersonDefault: ""
     property string cfg_greetPerson: ""
 
@@ -87,6 +89,16 @@ Kirigami.ScrollablePage {
                 model: [i18n("Native"), i18n("Control Centre"), i18n("Tiles")]
                 currentIndex: Math.max(0, Math.min(2, dashboardSettings.cfg_layoutStyle))
                 onActivated: function (index) { dashboardSettings.cfg_layoutStyle = index; }
+            }
+
+            Controls.ComboBox {
+                id: appearanceCombo
+                Kirigami.FormData.label: i18n("Appearance:")
+                // Only the Control Centre and Tiles styles have appearances.
+                enabled: dashboardSettings.cfg_layoutStyle >= 1
+                model: [i18n("Default"), i18n("Retro desktop")]
+                currentIndex: Math.max(0, Math.min(1, dashboardSettings.cfg_appearance))
+                onActivated: function (index) { dashboardSettings.cfg_appearance = index; }
             }
 
             Controls.ComboBox {

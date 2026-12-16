@@ -26,6 +26,7 @@ PlasmaCore.Dialog {
         implicitWidth: loader.item ? loader.item.implicitWidth : 400
         Layout.preferredWidth: implicitWidth
         Layout.preferredHeight: implicitHeight
+        Layout.minimumHeight: implicitHeight
         implicitHeight: Math.min(loader.item ? loader.item.implicitHeight : 500, Screen.desktopAvailableHeight * 0.92)
 
         // Default appearance: a plain window. Retro draws its own (theme/Backdrop).
